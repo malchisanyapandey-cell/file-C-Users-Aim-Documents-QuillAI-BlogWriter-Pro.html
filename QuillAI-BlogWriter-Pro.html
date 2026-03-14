@@ -1,0 +1,1523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuillAI — AI Blog Writer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════
+   ROOT & RESET
+═══════════════════════════════════════ */
+:root {
+  --ink: #0f0f0f;
+  --paper: #faf9f6;
+  --cream: #f2efe8;
+  --cream2: #e8e2d8;
+  --gold: #c9a84c;
+  --gold-dark: #a8872e;
+  --gold-light: #f5ecd2;
+  --muted: #6b6456;
+  --muted2: #9b9186;
+  --border: #e0d9ce;
+  --border2: #ccc4b8;
+  --white: #ffffff;
+  --success: #2d6a4f;
+  --success-bg: #e8f5ee;
+  --danger: #c0392b;
+  --danger-bg: #fff0f0;
+  --info: #185FA5;
+  --info-bg: #e6f1fb;
+  --radius: 10px;
+  --radius-lg: 16px;
+  --shadow: 0 2px 16px rgba(0,0,0,.07);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,.12);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+a { color: inherit; text-decoration: none; }
+button { cursor: pointer; font-family: 'DM Sans', sans-serif; }
+input, select, textarea { font-family: 'DM Sans', sans-serif; }
+
+/* ═══════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════ */
+.serif { font-family: 'Playfair Display', serif; }
+.gold { color: var(--gold); }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+.flex { display: flex; }
+.flex-center { display: flex; align-items: center; justify-content: center; }
+.gap8 { gap: 8px; }
+.gap12 { gap: 12px; }
+.gap16 { gap: 16px; }
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+.toast { background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow-lg); animation: toastIn .3s ease; max-width: 300px; }
+.toast.success { background: var(--success); }
+.toast.error { background: var(--danger); }
+@keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* ═══════════════════════════════════════
+   NAV
+═══════════════════════════════════════ */
+#main-nav {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 40px; height: 62px;
+  background: var(--white); border-bottom: 1px solid var(--border);
+  position: sticky; top: 0; z-index: 200;
+}
+.logo { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; cursor: pointer; }
+.logo span { color: var(--gold); }
+.nav-center { display: flex; gap: 4px; }
+.nav-link { padding: 6px 14px; border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--muted); background: none; border: none; transition: all .15s; }
+.nav-link:hover { background: var(--cream); color: var(--ink); }
+.nav-link.active { color: var(--ink); background: var(--cream); }
+.nav-right { display: flex; gap: 8px; align-items: center; }
+.btn-sm { padding: 8px 18px; border-radius: 6px; font-size: 13px; font-weight: 600; border: none; transition: all .2s; }
+.btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.btn-ghost:hover { color: var(--ink); border-color: var(--border2); }
+.btn-primary { background: var(--ink); color: #fff; }
+.btn-primary:hover { background: #2a2a2a; }
+.btn-gold { background: var(--gold); color: #fff; }
+.btn-gold:hover { background: var(--gold-dark); }
+#nav-user-area { display: flex; align-items: center; gap: 10px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--gold-light); color: var(--gold-dark); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--gold); }
+
+/* ═══════════════════════════════════════
+   PAGES
+═══════════════════════════════════════ */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ═══════════════════════════════════════
+   LANDING PAGE
+═══════════════════════════════════════ */
+#page-landing { background: var(--paper); }
+
+.hero {
+  text-align: center; padding: 88px 32px 72px;
+  background: linear-gradient(165deg, #fff 0%, var(--cream) 60%, var(--gold-light) 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative; overflow: hidden;
+}
+.hero::before {
+  content: ''; position: absolute; top: -60px; right: -60px;
+  width: 320px; height: 320px; border-radius: 50%;
+  background: radial-gradient(circle, var(--gold-light) 0%, transparent 70%);
+  opacity: .5;
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--gold-light); color: #7a5c10;
+  font-size: 12px; font-weight: 600; padding: 5px 14px; border-radius: 20px;
+  margin-bottom: 24px; border: 1px solid #e0c87a; letter-spacing: .04em;
+}
+.hero h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(38px, 5.5vw, 64px); font-weight: 700; line-height: 1.12;
+  max-width: 760px; margin: 0 auto 20px;
+}
+.hero h1 em { color: var(--gold); font-style: italic; }
+.hero p { font-size: 18px; color: var(--muted); max-width: 540px; margin: 0 auto 36px; line-height: 1.7; }
+.hero-cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn-lg { padding: 16px 32px; border-radius: 8px; font-size: 16px; font-weight: 600; border: none; transition: all .2s; }
+.btn-lg-gold { background: var(--gold); color: #fff; box-shadow: 0 4px 20px rgba(201,168,76,.4); }
+.btn-lg-gold:hover { background: var(--gold-dark); transform: translateY(-2px); box-shadow: 0 6px 24px rgba(201,168,76,.5); }
+.btn-lg-outline { background: transparent; color: var(--ink); border: 1.5px solid var(--border2); }
+.btn-lg-outline:hover { border-color: var(--ink); background: var(--white); }
+.hero-stats { display: flex; gap: 40px; justify-content: center; margin-top: 48px; flex-wrap: wrap; }
+.hero-stat-num { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; }
+.hero-stat-label { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+.section { padding: 72px 40px; max-width: 1040px; margin: 0 auto; }
+.section-tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--gold); text-transform: uppercase; margin-bottom: 10px; }
+.section-title { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; margin-bottom: 12px; }
+.section-sub { font-size: 16px; color: var(--muted); max-width: 500px; line-height: 1.7; }
+
+.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; margin-top: 44px; }
+.feature-card {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 24px; transition: box-shadow .2s, transform .2s;
+}
+.feature-card:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+.feat-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: var(--gold-light); display: flex; align-items: center; justify-content: center;
+  font-size: 20px; margin-bottom: 14px;
+}
+.feat-title { font-size: 15px; font-weight: 600; margin-bottom: 7px; }
+.feat-desc { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+.how-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0; margin-top: 44px; }
+.how-step { text-align: center; padding: 24px 20px; position: relative; }
+.how-step:not(:last-child)::after {
+  content: '→'; position: absolute; right: -8px; top: 38px;
+  font-size: 20px; color: var(--gold); opacity: .5;
+}
+.how-num {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--gold);
+  color: #fff; font-size: 18px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; margin: 0 auto 14px;
+  font-family: 'Playfair Display', serif;
+}
+.how-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+.how-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+.testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-top: 44px; }
+.testimonial {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px;
+}
+.testimonial-text { font-size: 14px; line-height: 1.75; color: var(--ink); margin-bottom: 16px; }
+.testimonial-text::before { content: '"'; font-family: 'Playfair Display', serif; font-size: 36px; color: var(--gold); line-height: 1; display: block; margin-bottom: 4px; }
+.testimonial-author { display: flex; align-items: center; gap: 10px; }
+.t-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0; }
+.t-name { font-size: 14px; font-weight: 600; }
+.t-role { font-size: 12px; color: var(--muted); }
+.stars { color: var(--gold); font-size: 13px; margin-bottom: 10px; }
+
+.cta-banner {
+  background: var(--ink); color: #fff;
+  border-radius: var(--radius-lg); padding: 56px 40px; text-align: center; margin: 0 40px 72px;
+}
+.cta-banner h2 { font-family: 'Playfair Display', serif; font-size: 34px; font-weight: 700; margin-bottom: 14px; }
+.cta-banner p { color: rgba(255,255,255,.7); font-size: 16px; margin-bottom: 28px; }
+
+/* ═══════════════════════════════════════
+   AUTH PAGE
+═══════════════════════════════════════ */
+#page-auth {
+  min-height: calc(100vh - 62px);
+  display: none;
+  align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--cream) 0%, var(--gold-light) 100%);
+  padding: 40px 20px;
+}
+#page-auth.active { display: flex; }
+.auth-card {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius-lg); padding: 40px; width: 100%; max-width: 420px;
+  box-shadow: var(--shadow-lg);
+}
+.auth-logo { text-align: center; margin-bottom: 28px; }
+.auth-logo .logo { font-size: 26px; }
+.auth-tabs { display: flex; gap: 0; margin-bottom: 28px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.auth-tab { flex: 1; padding: 10px; font-size: 14px; font-weight: 500; background: transparent; border: none; color: var(--muted); transition: all .15s; }
+.auth-tab.active { background: var(--ink); color: #fff; }
+.form-group { margin-bottom: 16px; }
+.form-label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+.form-input {
+  width: 100%; padding: 11px 14px; border: 1px solid var(--border); border-radius: 7px;
+  font-size: 14px; background: var(--paper); color: var(--ink);
+  outline: none; transition: border .2s;
+}
+.form-input:focus { border-color: var(--gold); background: var(--white); }
+.form-btn { width: 100%; padding: 13px; border-radius: 8px; border: none; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; margin-top: 8px; transition: all .2s; }
+.form-btn:hover { background: #2a2a2a; }
+.form-btn:disabled { opacity: .5; cursor: not-allowed; }
+.auth-divider { text-align: center; font-size: 12px; color: var(--muted2); margin: 18px 0; position: relative; }
+.auth-divider::before, .auth-divider::after { content: ''; position: absolute; top: 50%; width: 38%; height: 1px; background: var(--border); }
+.auth-divider::before { left: 0; }
+.auth-divider::after { right: 0; }
+.social-btn { width: 100%; padding: 11px; border: 1px solid var(--border); border-radius: 7px; background: var(--white); font-size: 14px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 10px; transition: all .15s; }
+.social-btn:hover { background: var(--cream); border-color: var(--border2); }
+.auth-footer { text-align: center; font-size: 13px; color: var(--muted); margin-top: 20px; }
+.auth-link { color: var(--gold-dark); font-weight: 600; cursor: pointer; }
+
+/* ═══════════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════════ */
+#page-dashboard { padding: 0; }
+.dash-layout { display: grid; grid-template-columns: 220px 1fr; min-height: calc(100vh - 62px); }
+
+.sidebar {
+  background: var(--white); border-right: 1px solid var(--border);
+  padding: 24px 16px; display: flex; flex-direction: column; gap: 4px;
+  position: sticky; top: 62px; height: calc(100vh - 62px); overflow-y: auto;
+}
+.sidebar-section { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--muted2); text-transform: uppercase; padding: 12px 10px 6px; }
+.sidebar-link {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border-radius: 7px; font-size: 14px; font-weight: 500;
+  color: var(--muted); background: none; border: none; width: 100%; text-align: left;
+  transition: all .15s; cursor: pointer;
+}
+.sidebar-link:hover { background: var(--cream); color: var(--ink); }
+.sidebar-link.active { background: var(--gold-light); color: #7a5c10; font-weight: 600; }
+.sidebar-icon { font-size: 16px; width: 20px; text-align: center; }
+.sidebar-count { margin-left: auto; background: var(--gold); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 10px; }
+
+.dash-main { padding: 32px 36px; overflow-y: auto; }
+.dash-panel { display: none; }
+.dash-panel.active { display: block; }
+
+/* Stats row */
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+.stat-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+.stat-val { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; margin-bottom: 4px; }
+.stat-label { font-size: 12px; color: var(--muted); }
+.stat-change { font-size: 12px; margin-top: 6px; font-weight: 500; }
+.stat-up { color: var(--success); }
+.stat-down { color: var(--danger); }
+
+/* Posts table */
+.posts-table { width: 100%; border-collapse: collapse; }
+.posts-table th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; padding: 10px 14px; background: var(--cream); text-align: left; border-bottom: 1px solid var(--border); }
+.posts-table th:first-child { border-radius: 8px 0 0 0; }
+.posts-table th:last-child { border-radius: 0 8px 0 0; }
+.posts-table td { padding: 13px 14px; border-bottom: 1px solid var(--cream); font-size: 14px; vertical-align: middle; }
+.posts-table tr:hover td { background: var(--paper); }
+.post-title-cell { font-weight: 500; max-width: 260px; }
+.post-title-cell p { font-size: 12px; color: var(--muted); margin-top: 2px; font-weight: 400; }
+.status-pill { display: inline-block; font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 20px; }
+.pill-done { background: var(--success-bg); color: var(--success); }
+.pill-draft { background: var(--cream); color: var(--muted); }
+.tbl-action { padding: 5px 12px; border-radius: 5px; font-size: 12px; font-weight: 500; border: 1px solid var(--border); background: var(--white); color: var(--muted); transition: all .15s; }
+.tbl-action:hover { background: var(--cream); color: var(--ink); }
+
+/* ═══════════════════════════════════════
+   WRITER PANEL
+═══════════════════════════════════════ */
+.writer-layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+.writer-form {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 22px; position: sticky; top: 80px;
+}
+.writer-form-title { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+.field { margin-bottom: 15px; }
+.field-label { font-size: 11px; font-weight: 700; color: var(--muted); display: block; margin-bottom: 6px; text-transform: uppercase; letter-spacing: .05em; }
+.field-input {
+  width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 14px; background: var(--paper); color: var(--ink); outline: none; transition: border .2s;
+}
+.field-input:focus { border-color: var(--gold); background: var(--white); }
+.field-hint { font-size: 11px; color: var(--muted2); margin-top: 4px; }
+.field-textarea { resize: vertical; min-height: 70px; }
+.tone-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tone-btn {
+  padding: 9px 8px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 12px; font-weight: 500; background: var(--paper); color: var(--muted);
+  text-align: center; transition: all .15s; display: flex; flex-direction: column; gap: 2px;
+}
+.tone-btn span { font-size: 16px; }
+.tone-btn:hover { border-color: var(--gold); color: var(--ink); }
+.tone-btn.active { background: var(--gold-light); border-color: var(--gold); color: #7a5c10; font-weight: 600; }
+.slider-row { display: flex; align-items: center; gap: 8px; }
+.slider-row input[type=range] { flex: 1; accent-color: var(--gold); }
+.slider-val { font-size: 13px; font-weight: 600; color: var(--ink); min-width: 24px; }
+.gen-btn {
+  width: 100%; padding: 13px; background: var(--ink); color: #fff; border: none;
+  border-radius: 8px; font-size: 15px; font-weight: 600; margin-top: 4px;
+  display: flex; align-items: center; justify-content: center; gap: 8px; transition: all .2s;
+}
+.gen-btn:hover:not(:disabled) { background: #2a2a2a; transform: translateY(-1px); }
+.gen-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+.writer-output {
+  background: var(--white); border: 1px solid var(--border);
+  border-radius: var(--radius); min-height: 400px;
+}
+.output-empty {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 400px; color: var(--muted); text-align: center; padding: 40px; gap: 12px;
+}
+.output-empty-icon { font-size: 48px; opacity: .3; }
+.output-toolbar {
+  display: flex; gap: 8px; padding: 14px 20px; border-bottom: 1px solid var(--border);
+  flex-wrap: wrap; align-items: center;
+}
+.output-toolbar-title { font-size: 13px; font-weight: 600; margin-right: auto; }
+.tool-btn {
+  padding: 6px 14px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 12px; font-weight: 500; background: var(--paper); color: var(--muted);
+  transition: all .15s;
+}
+.tool-btn:hover { background: var(--cream); color: var(--ink); border-color: var(--border2); }
+.tool-btn.copied { background: var(--success-bg); color: var(--success); border-color: var(--success); }
+.output-body { padding: 28px 28px 24px; }
+.output-content { font-size: 15px; line-height: 1.85; color: var(--ink); }
+.output-content h1 { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; margin: 0 0 18px; line-height: 1.3; }
+.output-content h2 { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; margin: 28px 0 10px; }
+.output-content h3 { font-size: 16px; font-weight: 600; margin: 20px 0 8px; }
+.output-content p { margin-bottom: 14px; }
+.output-content ul, .output-content ol { margin: 10px 0 14px 20px; }
+.output-content li { margin-bottom: 6px; }
+.output-content strong { font-weight: 600; }
+.output-meta { display: flex; gap: 20px; padding: 14px 28px; border-top: 1px solid var(--border); background: var(--cream); border-radius: 0 0 var(--radius) var(--radius); }
+.meta-chip { font-size: 12px; color: var(--muted); }
+.meta-chip strong { color: var(--ink); }
+.seo-score { display: flex; align-items: center; gap: 6px; }
+.seo-dot { width: 8px; height: 8px; border-radius: 50%; }
+.cursor-blink { display: inline-block; width: 2px; height: 16px; background: var(--gold); animation: blink .7s infinite; vertical-align: middle; margin-left: 2px; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; margin: 8px 0; }
+.progress-fill { height: 100%; background: var(--gold); border-radius: 2px; transition: width .3s; }
+
+/* ═══════════════════════════════════════
+   HISTORY PANEL
+═══════════════════════════════════════ */
+.history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.history-card {
+  background: var(--white); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 18px; cursor: pointer; transition: all .2s;
+}
+.history-card:hover { box-shadow: var(--shadow); border-color: var(--border2); }
+.hc-title { font-size: 15px; font-weight: 600; margin-bottom: 6px; line-height: 1.4; }
+.hc-excerpt { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 12px; }
+.hc-meta { display: flex; gap: 10px; align-items: center; }
+.hc-tag { font-size: 11px; background: var(--cream); color: var(--muted); padding: 2px 8px; border-radius: 4px; }
+.hc-date { font-size: 11px; color: var(--muted2); margin-left: auto; }
+
+/* ═══════════════════════════════════════
+   PRICING PAGE
+═══════════════════════════════════════ */
+#page-pricing { max-width: 1040px; margin: 0 auto; padding: 64px 32px; }
+.pricing-header { text-align: center; margin-bottom: 48px; }
+.pricing-toggle { display: flex; align-items: center; gap: 12px; justify-content: center; margin-top: 20px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.toggle-track { width: 44px; height: 24px; border-radius: 12px; background: var(--border); position: relative; cursor: pointer; transition: background .2s; }
+.toggle-track.on { background: var(--gold); }
+.toggle-thumb { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .2s; }
+.toggle-track.on .toggle-thumb { left: 23px; }
+.annual-badge { background: var(--success-bg); color: var(--success); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; }
+.pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 48px; }
+.price-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 28px; position: relative; transition: box-shadow .2s; }
+.price-card:hover { box-shadow: var(--shadow-lg); }
+.price-card.featured { border: 2px solid var(--gold); }
+.popular-tag { position: absolute; top: -13px; left: 50%; transform: translateX(-50%); background: var(--gold); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 16px; border-radius: 20px; white-space: nowrap; letter-spacing: .04em; }
+.plan-name { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; margin-bottom: 12px; }
+.plan-price { font-family: 'Playfair Display', serif; font-size: 44px; font-weight: 700; line-height: 1; margin-bottom: 6px; }
+.plan-price sub { font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 400; color: var(--muted); vertical-align: bottom; }
+.plan-period { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.plan-desc { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); }
+.plan-features { list-style: none; margin-bottom: 24px; }
+.plan-features li { font-size: 13px; padding: 7px 0; display: flex; gap: 9px; align-items: flex-start; border-bottom: 1px solid var(--cream); }
+.plan-features li:last-child { border-bottom: none; }
+.plan-features li.yes::before { content: "✓"; color: var(--success); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+.plan-features li.no::before { content: "✕"; color: var(--border2); flex-shrink: 0; margin-top: 1px; }
+.plan-features li.no { color: var(--muted2); }
+.plan-btn { width: 100%; padding: 13px; border-radius: 8px; font-size: 14px; font-weight: 600; border: none; transition: all .2s; }
+.plan-btn-dark { background: var(--ink); color: #fff; }
+.plan-btn-dark:hover { background: #2a2a2a; }
+.plan-btn-gold { background: var(--gold); color: #fff; }
+.plan-btn-gold:hover { background: var(--gold-dark); }
+.plan-btn-outline { background: transparent; color: var(--ink); border: 1.5px solid var(--border2) !important; }
+.plan-btn-outline:hover { border-color: var(--ink) !important; }
+
+.guarantee-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 48px; }
+.guarantee-card { text-align: center; padding: 22px; background: var(--cream); border-radius: var(--radius); }
+.guarantee-icon { font-size: 28px; margin-bottom: 10px; }
+.guarantee-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+.guarantee-desc { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+.compare-table { width: 100%; border-collapse: collapse; margin-bottom: 48px; }
+.compare-table th { padding: 12px 16px; font-size: 13px; font-weight: 600; background: var(--cream); text-align: left; }
+.compare-table th:first-child { border-radius: 8px 0 0 0; }
+.compare-table th:last-child { border-radius: 0 8px 0 0; text-align: center; }
+.compare-table td { padding: 12px 16px; font-size: 14px; border-bottom: 1px solid var(--cream); }
+.compare-table td:not(:first-child) { text-align: center; }
+.compare-table .check { color: var(--success); font-weight: 700; }
+.compare-table .cross { color: var(--border2); }
+
+.faq-section { max-width: 680px; margin: 0 auto; }
+.faq-item { border-bottom: 1px solid var(--border); }
+.faq-q {
+  width: 100%; text-align: left; padding: 18px 0; font-size: 15px; font-weight: 500;
+  background: none; border: none; color: var(--ink); display: flex; justify-content: space-between; gap: 16px; cursor: pointer;
+}
+.faq-arrow { transition: transform .2s; color: var(--muted); font-size: 18px; }
+.faq-a { font-size: 14px; color: var(--muted); line-height: 1.75; padding-bottom: 18px; display: none; }
+.faq-item.open .faq-a { display: block; }
+.faq-item.open .faq-arrow { transform: rotate(180deg); }
+
+/* ═══════════════════════════════════════
+   ACCOUNT PAGE
+═══════════════════════════════════════ */
+#page-account { max-width: 780px; margin: 0 auto; padding: 48px 32px; }
+.account-header { display: flex; align-items: center; gap: 20px; margin-bottom: 36px; }
+.account-avatar { width: 72px; height: 72px; border-radius: 50%; background: var(--gold-light); color: var(--gold-dark); font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 3px solid var(--gold); font-family: 'Playfair Display', serif; }
+.account-name { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 700; }
+.account-email { font-size: 14px; color: var(--muted); margin-top: 2px; }
+.account-plan-badge { display: inline-flex; align-items: center; gap: 6px; background: var(--gold-light); color: #7a5c10; font-size: 12px; font-weight: 600; padding: 4px 12px; border-radius: 20px; border: 1px solid #e0c87a; margin-top: 8px; }
+.account-section { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 16px; }
+.account-section-title { font-size: 15px; font-weight: 600; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.account-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--cream); }
+.account-row:last-child { border-bottom: none; }
+.account-row-label { font-size: 13px; color: var(--muted); }
+.account-row-value { font-size: 14px; font-weight: 500; }
+.usage-bar { flex: 1; height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin: 0 12px; }
+.usage-fill { height: 100%; background: var(--gold); border-radius: 3px; }
+.usage-text { font-size: 12px; color: var(--muted); min-width: 60px; text-align: right; }
+.danger-btn { padding: 8px 16px; border: 1px solid #fcc; border-radius: 6px; background: var(--danger-bg); color: var(--danger); font-size: 13px; font-weight: 500; transition: all .15s; }
+.danger-btn:hover { background: var(--danger); color: #fff; }
+
+/* ═══════════════════════════════════════
+   LAUNCH PLAN PAGE
+═══════════════════════════════════════ */
+#page-launch { max-width: 980px; margin: 0 auto; padding: 56px 32px; }
+.launch-header { margin-bottom: 40px; }
+.timeline { position: relative; }
+.timeline::before { content: ''; position: absolute; left: 23px; top: 0; bottom: 0; width: 2px; background: var(--border); }
+.tl-item { display: flex; gap: 24px; margin-bottom: 28px; position: relative; }
+.tl-dot {
+  width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; color: #fff; position: relative; z-index: 1;
+  font-family: 'Playfair Display', serif;
+}
+.tl-content { flex: 1; background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px 22px; }
+.tl-week { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; margin-bottom: 5px; }
+.tl-title { font-size: 16px; font-weight: 600; margin-bottom: 10px; }
+.tl-items { list-style: none; }
+.tl-items li { font-size: 13px; color: var(--muted); padding: 5px 0; padding-left: 18px; position: relative; line-height: 1.55; }
+.tl-items li::before { content: '→'; position: absolute; left: 0; color: var(--gold); font-weight: 600; }
+.tl-goal { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; background: var(--success-bg); color: var(--success); font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 6px; }
+
+.revenue-proj { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 28px; }
+.rev-table { width: 100%; border-collapse: collapse; }
+.rev-table th { padding: 12px 16px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; background: var(--cream); text-align: left; }
+.rev-table td { padding: 13px 16px; font-size: 14px; border-bottom: 1px solid var(--cream); }
+.rev-table tr:last-child td { border-bottom: none; }
+.rev-green { color: var(--success); font-weight: 600; font-size: 16px; }
+.checklist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.checklist-card { background: var(--white); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; }
+.cl-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.cl-item { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--cream); font-size: 13px; color: var(--muted); }
+.cl-item:last-child { border-bottom: none; }
+.cl-check { width: 18px; height: 18px; border: 1.5px solid var(--border2); border-radius: 4px; flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 11px; transition: all .15s; margin-top: 1px; }
+.cl-check.checked { background: var(--success); border-color: var(--success); color: #fff; }
+
+/* FOOTER */
+footer { background: var(--ink); color: rgba(255,255,255,.7); text-align: center; padding: 28px; font-size: 13px; }
+footer strong { color: #fff; }
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .pricing-grid { grid-template-columns: 1fr; }
+  .dash-layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .writer-layout { grid-template-columns: 1fr; }
+  .writer-form { position: static; }
+  .guarantee-row { grid-template-columns: 1fr; }
+  .checklist-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  #main-nav { padding: 0 16px; }
+  .nav-center { display: none; }
+  .hero { padding: 56px 20px 48px; }
+  .section { padding: 48px 20px; }
+  #page-pricing { padding: 48px 20px; }
+  .stats-row { grid-template-columns: 1fr 1fr; }
+  .how-step:not(:last-child)::after { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════
+     TOAST CONTAINER
+════════════════════════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ════════════════════════════════════
+     NAVIGATION
+════════════════════════════════════ -->
+<nav id="main-nav">
+  <div class="logo" onclick="nav('landing')">Quill<span>AI</span></div>
+  <div class="nav-center" id="nav-center">
+    <button class="nav-link active" onclick="nav('landing')">Home</button>
+    <button class="nav-link" onclick="nav('pricing')">Pricing</button>
+    <button class="nav-link" onclick="nav('launch')">Launch Plan</button>
+  </div>
+  <div class="nav-right">
+    <div id="nav-guest">
+      <button class="btn-sm btn-ghost" onclick="showAuth('login')">Log in</button>
+      <button class="btn-sm btn-gold" onclick="showAuth('signup')" style="margin-left:6px">Start free trial</button>
+    </div>
+    <div id="nav-user-area" class="hidden">
+      <button class="nav-link" onclick="nav('dashboard')">Dashboard</button>
+      <div class="user-avatar" id="nav-avatar">U</div>
+      <button class="btn-sm btn-ghost" onclick="logout()">Log out</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ════════════════════════════════════
+     LANDING PAGE
+════════════════════════════════════ -->
+<div id="page-landing" class="page active">
+  <div class="hero">
+    <div class="hero-badge">✦ Powered by Claude AI</div>
+    <h1>Write <em>perfect blog posts</em><br>in 30 seconds flat</h1>
+    <p>QuillAI generates SEO-optimized, engaging blog posts for your business. Stop staring at a blank page — let AI do the writing.</p>
+    <div class="hero-cta">
+      <button class="btn-lg btn-lg-gold" onclick="showAuth('signup')">Start writing free — no card needed</button>
+      <button class="btn-lg btn-lg-outline" onclick="nav('pricing')">See pricing →</button>
+    </div>
+    <div class="hero-stats">
+      <div>
+        <div class="hero-stat-num">12,400+</div>
+        <div class="hero-stat-label">Blog posts generated</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">3,200+</div>
+        <div class="hero-stat-label">Happy users</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">30 sec</div>
+        <div class="hero-stat-label">Average write time</div>
+      </div>
+      <div>
+        <div class="hero-stat-num">4.9 ★</div>
+        <div class="hero-stat-label">Average rating</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section" style="border-bottom:1px solid var(--border)">
+    <div class="section-tag">How it works</div>
+    <div class="section-title">Three steps to a perfect blog post</div>
+    <div class="how-grid">
+      <div class="how-step">
+        <div class="how-num">1</div>
+        <div class="how-title">Enter your topic</div>
+        <div class="how-desc">Type your blog topic, target keywords, and choose your tone of voice</div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">2</div>
+        <div class="how-title">AI writes it</div>
+        <div class="how-desc">Claude AI generates a full, structured, SEO-optimized post in seconds</div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">3</div>
+        <div class="how-title">Copy & publish</div>
+        <div class="how-desc">One-click copy to your clipboard. Paste directly into WordPress, Shopify, Notion</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="section" style="border-bottom:1px solid var(--border)">
+    <div class="section-tag">Features</div>
+    <div class="section-title">Everything you need to publish great content</div>
+    <div class="section-sub">No more writer's block. No more hours spent writing. Just results.</div>
+    <div class="features-grid">
+      <div class="feature-card"><div class="feat-icon">✍️</div><div class="feat-title">Full posts in 30 seconds</div><div class="feat-desc">Enter your topic — QuillAI writes a full structured article with introduction, headings, body, and conclusion.</div></div>
+      <div class="feature-card"><div class="feat-icon">🔍</div><div class="feat-title">Built-in SEO optimization</div><div class="feat-desc">Every post is written with your keywords naturally integrated. Proper H1/H2 structure that Google loves.</div></div>
+      <div class="feature-card"><div class="feat-icon">🎨</div><div class="feat-title">5 tones of voice</div><div class="feat-desc">Professional, casual, educational, persuasive, storytelling. Match your exact brand personality.</div></div>
+      <div class="feature-card"><div class="feat-icon">📏</div><div class="feat-title">Flexible length</div><div class="feat-desc">500 words for quick reads, 1,000 for standard posts, 1,500+ for long-form in-depth content.</div></div>
+      <div class="feature-card"><div class="feat-icon">💾</div><div class="feat-title">Post history & library</div><div class="feat-desc">All your generated posts are saved automatically. Find, copy, or re-edit any previous post anytime.</div></div>
+      <div class="feature-card"><div class="feat-icon">🌍</div><div class="feat-title">Any language</div><div class="feat-desc">Write blog posts in English, Hindi, Spanish, French, German — any language you type in.</div></div>
+    </div>
+  </div>
+
+  <!-- TESTIMONIALS -->
+  <div class="section" style="border-bottom:1px solid var(--border)">
+    <div class="section-tag">Testimonials</div>
+    <div class="section-title">Loved by business owners worldwide</div>
+    <div class="testimonials-grid">
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="testimonial-text">QuillAI saves me 10 hours every week. I used to dread writing content — now I just type my topic and I have a full post ready in under a minute. Absolutely incredible.</div>
+        <div class="testimonial-author"><div class="t-avatar" style="background:#c9a84c">SR</div><div><div class="t-name">Sunita Rawat</div><div class="t-role">Digital Marketing Agency, Delhi</div></div></div>
+      </div>
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="testimonial-text">I was paying a freelancer ₹5,000 per article. Now I generate better articles in 30 seconds for less than ₹3 per post. This tool paid for itself on day one.</div>
+        <div class="testimonial-author"><div class="t-avatar" style="background:#2d6a4f">MK</div><div><div class="t-name">Mohammed Khan</div><div class="t-role">E-commerce Store Owner, Mumbai</div></div></div>
+      </div>
+      <div class="testimonial">
+        <div class="stars">★★★★★</div>
+        <div class="testimonial-text">The SEO quality is genuinely impressive. My blog traffic doubled within 2 months of using QuillAI. The posts rank, they read well, and they sound like me. Highly recommended.</div>
+        <div class="testimonial-author"><div class="t-avatar" style="background:#185FA5">PG</div><div><div class="t-name">Priya Gupta</div><div class="t-role">Fitness Coach & Blogger, Pune</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="cta-banner">
+    <h2>Start writing in the next 60 seconds</h2>
+    <p>No credit card. No setup. Just sign up and start generating blog posts instantly.</p>
+    <button class="btn-lg btn-lg-gold" onclick="showAuth('signup')">Create your free account →</button>
+  </div>
+
+  <footer>
+    <strong>QuillAI</strong> — AI Blog Writer &nbsp;·&nbsp; Built with Claude AI &nbsp;·&nbsp; &copy; 2026
+  </footer>
+</div>
+
+<!-- ════════════════════════════════════
+     AUTH PAGE
+════════════════════════════════════ -->
+<div id="page-auth" class="page">
+  <div class="auth-card">
+    <div class="auth-logo"><div class="logo">Quill<span>AI</span></div></div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Log in</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchAuthTab('signup')">Sign up free</button>
+    </div>
+    <div id="auth-login-form">
+      <div class="form-group"><label class="form-label">Email address</label><input class="form-input" id="login-email" type="email" placeholder="you@example.com"></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="login-password" type="password" placeholder="Your password"></div>
+      <button class="form-btn" onclick="doLogin()">Log in to QuillAI</button>
+      <div class="auth-divider">or continue with</div>
+      <button class="social-btn" onclick="doGoogleAuth()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+        Continue with Google
+      </button>
+    </div>
+    <div id="auth-signup-form" class="hidden">
+      <div class="form-group"><label class="form-label">Full name</label><input class="form-input" id="signup-name" type="text" placeholder="Your full name"></div>
+      <div class="form-group"><label class="form-label">Email address</label><input class="form-input" id="signup-email" type="email" placeholder="you@example.com"></div>
+      <div class="form-group"><label class="form-label">Password</label><input class="form-input" id="signup-password" type="password" placeholder="Create a password (min 6 chars)"></div>
+      <button class="form-btn" onclick="doSignup()">Create free account</button>
+      <div class="auth-divider">or continue with</div>
+      <button class="social-btn" onclick="doGoogleAuth()">
+        <svg width="18" height="18" viewBox="0 0 24 24"><path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/><path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/><path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/><path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/></svg>
+        Continue with Google
+      </button>
+      <p style="font-size:12px;color:var(--muted2);text-align:center;margin-top:12px">7-day free trial · No credit card required</p>
+    </div>
+    <div class="auth-footer">
+      <span id="auth-switch-text">Don't have an account? </span>
+      <span class="auth-link" id="auth-switch-link" onclick="switchAuthTab('signup')">Sign up free</span>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     DASHBOARD
+════════════════════════════════════ -->
+<div id="page-dashboard" class="page">
+  <div class="dash-layout">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-section">Main</div>
+      <button class="sidebar-link active" onclick="dashPanel('overview')"><span class="sidebar-icon">📊</span> Overview</button>
+      <button class="sidebar-link" onclick="dashPanel('writer')"><span class="sidebar-icon">✍️</span> Write Post</button>
+      <button class="sidebar-link" onclick="dashPanel('history')"><span class="sidebar-icon">📚</span> My Posts <span class="sidebar-count" id="history-count">0</span></button>
+      <div class="sidebar-section">Account</div>
+      <button class="sidebar-link" onclick="nav('pricing')"><span class="sidebar-icon">⚡</span> Upgrade Plan</button>
+      <button class="sidebar-link" onclick="nav('account')"><span class="sidebar-icon">👤</span> Account</button>
+      <button class="sidebar-link" onclick="nav('launch')"><span class="sidebar-icon">🚀</span> Launch Plan</button>
+      <div style="margin-top:auto;padding-top:20px">
+        <div style="background:var(--gold-light);border:1px solid #e0c87a;border-radius:8px;padding:14px;font-size:13px">
+          <div style="font-weight:600;color:#7a5c10;margin-bottom:4px">Free Trial</div>
+          <div style="color:#a07830;margin-bottom:8px">7 days remaining</div>
+          <button class="btn-sm btn-gold" style="width:100%;font-size:12px" onclick="nav('pricing')">Upgrade to Pro</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="dash-main">
+
+      <!-- OVERVIEW PANEL -->
+      <div id="panel-overview" class="dash-panel active">
+        <div style="margin-bottom:24px">
+          <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700">Welcome back, <span id="dash-name">User</span> 👋</div>
+          <div style="color:var(--muted);font-size:14px;margin-top:4px">Here's your content dashboard</div>
+        </div>
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-val" id="stat-posts">0</div><div class="stat-label">Posts generated</div><div class="stat-change stat-up">↑ This week</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-words">0</div><div class="stat-label">Words written</div><div class="stat-change stat-up">↑ Avg 850/post</div></div>
+          <div class="stat-card"><div class="stat-val" id="stat-time">0h</div><div class="stat-label">Hours saved</div><div class="stat-change stat-up">↑ 5 hrs/post</div></div>
+          <div class="stat-card"><div class="stat-val">7</div><div class="stat-label">Trial days left</div><div class="stat-change" style="color:var(--gold)">⚡ Upgrade now</div></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div style="font-size:16px;font-weight:600">Recent posts</div>
+          <button class="btn-sm btn-gold" onclick="dashPanel('writer')">+ Write new post</button>
+        </div>
+        <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden">
+          <table class="posts-table" id="recent-posts-table">
+            <thead><tr><th>Title</th><th>Tone</th><th>Words</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody id="recent-posts-body">
+              <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px;font-size:14px">No posts yet — <span style="color:var(--gold);cursor:pointer;font-weight:500" onclick="dashPanel('writer')">write your first post</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- WRITER PANEL -->
+      <div id="panel-writer" class="dash-panel">
+        <div style="margin-bottom:22px">
+          <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700">Write a blog post</div>
+          <div style="color:var(--muted);font-size:14px;margin-top:4px">Fill in the details and let AI do the writing</div>
+        </div>
+        <div class="writer-layout">
+          <!-- FORM -->
+          <div class="writer-form">
+            <div class="writer-form-title">Post settings</div>
+            <div class="field">
+              <label class="field-label">Blog topic *</label>
+              <input class="field-input" id="w-topic" type="text" placeholder="e.g. 10 benefits of morning yoga">
+            </div>
+            <div class="field">
+              <label class="field-label">Target keywords</label>
+              <input class="field-input" id="w-keywords" type="text" placeholder="yoga, beginner yoga, health tips">
+              <div class="field-hint">Separate with commas</div>
+            </div>
+            <div class="field">
+              <label class="field-label">Your audience</label>
+              <input class="field-input" id="w-audience" type="text" placeholder="e.g. fitness beginners aged 25–40">
+            </div>
+            <div class="field">
+              <label class="field-label">Post length</label>
+              <select class="field-input" id="w-length">
+                <option value="500">Short — ~500 words</option>
+                <option value="1000" selected>Medium — ~1000 words</option>
+                <option value="1500">Long-form — ~1500 words</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">Tone of voice</label>
+              <div class="tone-grid">
+                <button class="tone-btn active" data-tone="professional" onclick="setTone(this)"><span>👔</span>Professional</button>
+                <button class="tone-btn" data-tone="casual" onclick="setTone(this)"><span>😊</span>Casual</button>
+                <button class="tone-btn" data-tone="educational" onclick="setTone(this)"><span>📖</span>Educational</button>
+                <button class="tone-btn" data-tone="persuasive" onclick="setTone(this)"><span>💡</span>Persuasive</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">Creativity level</label>
+              <div class="slider-row">
+                <span style="font-size:12px;color:var(--muted2)">Safe</span>
+                <input type="range" id="w-creativity" min="1" max="5" value="3" oninput="document.getElementById('creativity-val').textContent=this.value">
+                <span style="font-size:12px;color:var(--muted2)">Bold</span>
+                <span class="slider-val" id="creativity-val">3</span>
+              </div>
+            </div>
+            <div id="w-error" style="display:none;background:var(--danger-bg);border:1px solid #fcc;border-radius:6px;padding:10px 12px;font-size:13px;color:var(--danger);margin-bottom:10px"></div>
+            <button class="gen-btn" id="w-gen-btn" onclick="generatePost()">
+              <span id="w-btn-label">✦ Generate blog post</span>
+            </button>
+          </div>
+
+          <!-- OUTPUT -->
+          <div class="writer-output" id="w-output">
+            <div id="w-empty" class="output-empty">
+              <div class="output-empty-icon">✍️</div>
+              <div style="font-size:16px;font-weight:600">Your post will appear here</div>
+              <p style="font-size:13px;color:var(--muted2);max-width:260px">Enter your topic and settings, then click Generate</p>
+            </div>
+            <div id="w-result" class="hidden">
+              <div class="output-toolbar">
+                <div class="output-toolbar-title" id="w-result-title">Generated post</div>
+                <button class="tool-btn" id="copy-btn" onclick="copyPost()">📋 Copy</button>
+                <button class="tool-btn" onclick="downloadPost()">⬇ Download</button>
+                <button class="tool-btn" onclick="generatePost()">↺ Regenerate</button>
+                <button class="tool-btn" onclick="saveToHistory()" style="background:var(--gold-light);color:#7a5c10;border-color:#e0c87a">💾 Save</button>
+              </div>
+              <div id="w-progress" style="padding:0 20px" class="hidden">
+                <div style="font-size:12px;color:var(--muted);margin-bottom:4px" id="w-progress-label">Generating...</div>
+                <div class="progress-bar"><div class="progress-fill" id="w-progress-bar" style="width:0%"></div></div>
+              </div>
+              <div class="output-body">
+                <div class="output-content" id="w-content"></div>
+              </div>
+              <div class="output-meta" id="w-meta"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORY PANEL -->
+      <div id="panel-history" class="dash-panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:22px">
+          <div>
+            <div style="font-family:'Playfair Display',serif;font-size:26px;font-weight:700">My posts</div>
+            <div style="color:var(--muted);font-size:14px;margin-top:4px">All your saved blog posts</div>
+          </div>
+          <button class="btn-sm btn-gold" onclick="dashPanel('writer')">+ New post</button>
+        </div>
+        <div id="history-empty" style="text-align:center;padding:60px;color:var(--muted)">
+          <div style="font-size:40px;opacity:.3;margin-bottom:12px">📚</div>
+          <div style="font-size:16px;font-weight:500;margin-bottom:8px">No saved posts yet</div>
+          <div style="font-size:14px">Write your first post and click Save</div>
+        </div>
+        <div class="history-grid" id="history-grid"></div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     PRICING PAGE
+════════════════════════════════════ -->
+<div id="page-pricing" class="page">
+  <div class="pricing-header">
+    <div class="section-tag">Pricing</div>
+    <div style="font-family:'Playfair Display',serif;font-size:42px;font-weight:700;margin-bottom:10px">Simple, honest pricing</div>
+    <div style="font-size:17px;color:var(--muted)">Start free. Upgrade when you're ready. Cancel anytime.</div>
+    <div class="pricing-toggle">
+      <span>Monthly</span>
+      <div class="toggle-track" id="billing-toggle" onclick="toggleBilling()"><div class="toggle-thumb"></div></div>
+      <span>Annual</span>
+      <span class="annual-badge">Save 2 months free</span>
+    </div>
+  </div>
+
+  <div class="pricing-grid">
+    <div class="price-card">
+      <div class="plan-name">Starter</div>
+      <div class="plan-price"><span id="p-starter">$9</span><sub>/mo</sub></div>
+      <div class="plan-period" id="pp-starter">Billed monthly</div>
+      <div class="plan-desc">For bloggers and freelancers just getting started with AI content</div>
+      <ul class="plan-features">
+        <li class="yes">10 blog posts per month</li>
+        <li class="yes">Up to 1,000 words per post</li>
+        <li class="yes">3 tones of voice</li>
+        <li class="yes">SEO keyword integration</li>
+        <li class="yes">Copy & download posts</li>
+        <li class="no">Unlimited posts</li>
+        <li class="no">Long-form (1,500 words)</li>
+        <li class="no">Team access</li>
+      </ul>
+      <button class="plan-btn plan-btn-dark" onclick="selectPlan('Starter')">Get started</button>
+    </div>
+    <div class="price-card featured">
+      <div class="popular-tag">MOST POPULAR</div>
+      <div class="plan-name">Pro</div>
+      <div class="plan-price"><span id="p-pro">$29</span><sub>/mo</sub></div>
+      <div class="plan-period" id="pp-pro">Billed monthly · 7-day free trial</div>
+      <div class="plan-desc">For business owners and marketers who need consistent, quality content</div>
+      <ul class="plan-features">
+        <li class="yes">Unlimited blog posts</li>
+        <li class="yes">Up to 2,000 words per post</li>
+        <li class="yes">All 5 tones of voice</li>
+        <li class="yes">SEO keyword integration</li>
+        <li class="yes">Copy & download posts</li>
+        <li class="yes">Post history & library</li>
+        <li class="yes">Priority AI generation</li>
+        <li class="no">Team access</li>
+      </ul>
+      <button class="plan-btn plan-btn-gold" onclick="selectPlan('Pro')">Start 7-day free trial</button>
+    </div>
+    <div class="price-card">
+      <div class="plan-name">Agency</div>
+      <div class="plan-price"><span id="p-agency">$79</span><sub>/mo</sub></div>
+      <div class="plan-period" id="pp-agency">Billed monthly</div>
+      <div class="plan-desc">For agencies and teams managing content for multiple clients at scale</div>
+      <ul class="plan-features">
+        <li class="yes">Unlimited blog posts</li>
+        <li class="yes">Up to 3,000 words per post</li>
+        <li class="yes">All 5 tones of voice</li>
+        <li class="yes">SEO keyword integration</li>
+        <li class="yes">Copy & download posts</li>
+        <li class="yes">Post history & library</li>
+        <li class="yes">Priority AI generation</li>
+        <li class="yes">5 team members + API</li>
+      </ul>
+      <button class="plan-btn plan-btn-outline" onclick="selectPlan('Agency')">Get Agency plan</button>
+    </div>
+  </div>
+
+  <!-- FOUNDING OFFER -->
+  <div style="background:var(--gold-light);border:2px solid #e0c87a;border-radius:var(--radius-lg);padding:24px 28px;margin-bottom:40px;display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+    <div style="font-size:28px">🎉</div>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:700;color:#7a5c10;margin-bottom:4px">Founding Member Offer — Limited spots</div>
+      <div style="font-size:14px;color:#9a7020;line-height:1.6">Lock in the Pro plan at <strong>$19/month forever</strong> (saves $120/year). Only for the first 50 users. <strong>27 spots remaining.</strong></div>
+    </div>
+    <button class="btn-lg btn-lg-gold" onclick="selectPlan('Founding')" style="white-space:nowrap">Claim $19/mo forever</button>
+  </div>
+
+  <!-- GUARANTEES -->
+  <div class="guarantee-row">
+    <div class="guarantee-card"><div class="guarantee-icon">🔒</div><div class="guarantee-title">30-day money back</div><div class="guarantee-desc">Not happy? Get a full refund within 30 days, no questions asked.</div></div>
+    <div class="guarantee-card"><div class="guarantee-icon">❌</div><div class="guarantee-title">Cancel anytime</div><div class="guarantee-desc">No contracts, no cancellation fees. Cancel in one click from your account.</div></div>
+    <div class="guarantee-card"><div class="guarantee-icon">🛡️</div><div class="guarantee-title">Your data is safe</div><div class="guarantee-desc">We never sell your data. Posts are private and only visible to you.</div></div>
+  </div>
+
+  <!-- FAQ -->
+  <div style="margin-bottom:48px">
+    <div style="font-family:'Playfair Display',serif;font-size:28px;font-weight:700;margin-bottom:24px;text-align:center">Frequently asked questions</div>
+    <div class="faq-section">
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Do I need a credit card to start? <span class="faq-arrow">▾</span></button><div class="faq-a">No credit card needed to start. You get a 7-day free trial with full access to all Pro features. Only enter payment details if you decide to continue.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Are the blog posts SEO optimized? <span class="faq-arrow">▾</span></button><div class="faq-a">Yes. Every post uses your target keywords naturally, has proper H1/H2/H3 structure, clear paragraphs, and a logical flow — everything search engines reward.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">Can I edit the posts after generating? <span class="faq-arrow">▾</span></button><div class="faq-a">Absolutely. Copy the post into your CMS (WordPress, Wix, Shopify, Notion) and edit freely. The posts are plain text — no lock-in.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">What languages does it support? <span class="faq-arrow">▾</span></button><div class="faq-a">Write your topic in any language and QuillAI will generate the post in that language. Works great for Hindi, English, Spanish, French, Arabic, and more.</div></div>
+      <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)">How is this different from ChatGPT? <span class="faq-arrow">▾</span></button><div class="faq-a">QuillAI is purpose-built for blog writing. It has specialized settings (SEO keywords, tone, audience, length), saves your post history, and produces consistently structured articles — not just raw text output.</div></div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>QuillAI</strong> — AI Blog Writer &nbsp;·&nbsp; Built with Claude AI &nbsp;·&nbsp; &copy; 2026
+  </footer>
+</div>
+
+<!-- ════════════════════════════════════
+     ACCOUNT PAGE
+════════════════════════════════════ -->
+<div id="page-account" class="page">
+  <div class="account-header">
+    <div class="account-avatar" id="acc-avatar">U</div>
+    <div>
+      <div class="account-name" id="acc-name">User</div>
+      <div class="account-email" id="acc-email"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="e89d9b8d9aa88d90898598848dc68b8785">[email&#160;protected]</a></div>
+      <div class="account-plan-badge">⚡ Free Trial — 7 days left</div>
+    </div>
+  </div>
+
+  <div class="account-section">
+    <div class="account-section-title">Profile</div>
+    <div class="account-row"><div class="account-row-label">Full name</div><div class="account-row-value" id="acc-name2">—</div></div>
+    <div class="account-row"><div class="account-row-label">Email</div><div class="account-row-value" id="acc-email2">—</div></div>
+    <div class="account-row"><div class="account-row-label">Member since</div><div class="account-row-value">Today</div></div>
+  </div>
+
+  <div class="account-section">
+    <div class="account-section-title">Usage this month</div>
+    <div class="account-row">
+      <div class="account-row-label">Posts generated</div>
+      <div style="display:flex;align-items:center;gap:10px;flex:1;margin-left:20px">
+        <div class="usage-bar"><div class="usage-fill" id="usage-fill" style="width:0%"></div></div>
+        <div class="usage-text" id="usage-text">0 / 10</div>
+      </div>
+    </div>
+    <div class="account-row"><div class="account-row-label">Words generated</div><div class="account-row-value" id="acc-words">0</div></div>
+    <div class="account-row"><div class="account-row-label">Hours saved</div><div class="account-row-value" id="acc-hours">0h</div></div>
+  </div>
+
+  <div class="account-section">
+    <div class="account-section-title">Subscription</div>
+    <div class="account-row"><div class="account-row-label">Current plan</div><div class="account-row-value">Free Trial</div></div>
+    <div class="account-row"><div class="account-row-label">Trial ends</div><div class="account-row-value">7 days</div></div>
+    <div class="account-row">
+      <div class="account-row-label">Upgrade</div>
+      <button class="btn-sm btn-gold" onclick="nav('pricing')">View plans →</button>
+    </div>
+  </div>
+
+  <div class="account-section">
+    <div class="account-section-title">Danger zone</div>
+    <div class="account-row">
+      <div class="account-row-label">Log out of account</div>
+      <button class="btn-sm btn-ghost" onclick="logout()">Log out</button>
+    </div>
+    <div class="account-row">
+      <div class="account-row-label">Delete all posts</div>
+      <button class="danger-btn" onclick="clearHistory()">Delete posts</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════
+     LAUNCH PLAN
+════════════════════════════════════ -->
+<div id="page-launch" class="page">
+  <div class="launch-header">
+    <div class="section-tag">90-Day Launch Plan</div>
+    <div style="font-family:'Playfair Display',serif;font-size:36px;font-weight:700;margin-bottom:10px">Your roadmap to $5,000/month</div>
+    <p style="font-size:16px;color:var(--muted);max-width:580px;line-height:1.7">Follow this exact plan to launch QuillAI, get your first paying customers, and grow to $5K monthly recurring revenue in 90 days.</p>
+  </div>
+
+  <div class="timeline" style="margin-bottom:40px">
+    <div class="tl-item">
+      <div class="tl-dot" style="background:#2d6a4f">1</div>
+      <div class="tl-content">
+        <div class="tl-week" style="color:#2d6a4f">Week 1–2</div>
+        <div class="tl-title">Set up & deploy</div>
+        <ul class="tl-items">
+          <li>Get your Anthropic API key at console.anthropic.com (free to start)</li>
+          <li>Set up a Stripe account at stripe.com — create $9, $29, $79/mo products</li>
+          <li>Deploy this app on Vercel.com — free tier, takes 10 minutes</li>
+          <li>Buy a domain name on Namecheap.com (~$10/year)</li>
+          <li>Set up a simple email with Google Workspace ($6/month)</li>
+          <li>Install a free live chat widget (Crisp.chat) for support</li>
+        </ul>
+        <div class="tl-goal">🎯 Goal: Live product with payment page in 2 weeks</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot" style="background:#c9a84c">2</div>
+      <div class="tl-content">
+        <div class="tl-week" style="color:#c9a84c">Week 3–4</div>
+        <div class="tl-title">Get first 20 paying users</div>
+        <ul class="tl-items">
+          <li>Post in 5 Facebook Groups: "Digital Marketing", "Blogging Tips", "Small Business Owners India"</li>
+          <li>Record a 60-second Loom demo and post on LinkedIn with a compelling story</li>
+          <li>Submit to Product Hunt on a Tuesday morning (huge free traffic source)</li>
+          <li>Post in Reddit communities: r/entrepreneur, r/SaaS, r/blogging, r/digitalnomad</li>
+          <li>Offer first 50 users the Founding Member price of $19/month locked forever</li>
+          <li>Ask all 20 beta users for a short written testimonial and add to your homepage</li>
+        </ul>
+        <div class="tl-goal">🎯 Goal: 20 paying users = $380–$580 MRR</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot" style="background:#185FA5">3</div>
+      <div class="tl-content">
+        <div class="tl-week" style="color:#185FA5">Month 2</div>
+        <div class="tl-title">Scale to $2,000/month</div>
+        <ul class="tl-items">
+          <li>Post 1 helpful tip about content/AI writing every day on LinkedIn — builds free audience fast</li>
+          <li>Write 3 SEO blog posts about "AI writing tools", "best blog writing tools" — free organic traffic</li>
+          <li>Start an affiliate program — offer 30% recurring commission to anyone who refers users</li>
+          <li>Cold email 50 marketing agencies per week with a personalized 2-line pitch + demo link</li>
+          <li>Add the Agency plan at $79/mo — just 5 agency clients = $395 extra per month</li>
+          <li>Create a short explainer YouTube video and post on your channel</li>
+        </ul>
+        <div class="tl-goal">🎯 Goal: 70 users = ~$2,030 MRR</div>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot" style="background:#8b5cf6">4</div>
+      <div class="tl-content">
+        <div class="tl-week" style="color:#8b5cf6">Month 3</div>
+        <div class="tl-title">Hit $5,000/month</div>
+        <ul class="tl-items">
+          <li>Run a small Facebook/Instagram ad campaign — $200 budget to test which ad converts best</li>
+          <li>Partner with 2–3 content marketing or SEO influencers for a sponsored post/mention</li>
+          <li>Launch annual plan (2 months free = $232/year for Pro) — improves cash flow dramatically</li>
+          <li>Add a referral bonus: $10 account credit for every person a user refers who pays</li>
+          <li>Reach out to freelancers on Upwork/Fiverr who offer blog writing — they become power users</li>
+          <li>Consider adding a "Blog post for WordPress" direct publishing integration</li>
+        </ul>
+        <div class="tl-goal">🎯 Goal: 170 users = $4,930–$7,000 MRR</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVENUE TABLE -->
+  <div style="margin-bottom:28px">
+    <div style="font-size:18px;font-weight:600;margin-bottom:14px">Realistic revenue projections</div>
+    <div class="revenue-proj">
+      <table class="rev-table">
+        <thead><tr><th>Month</th><th>Users</th><th>Avg Plan</th><th>Monthly Revenue</th><th>Annual Run Rate</th><th>Cumulative</th></tr></thead>
+        <tbody>
+          <tr><td>Month 1</td><td>20</td><td>$19 founding</td><td class="rev-green">$380</td><td>$4,560</td><td>$380</td></tr>
+          <tr><td>Month 2</td><td>70</td><td>$29 Pro</td><td class="rev-green">$2,030</td><td>$24,360</td><td>$2,410</td></tr>
+          <tr><td>Month 3</td><td>170</td><td>$29 Pro</td><td class="rev-green">$4,930</td><td>$59,160</td><td>$7,340</td></tr>
+          <tr><td>Month 6</td><td>400</td><td>$35 blended</td><td class="rev-green">$14,000</td><td>$168,000</td><td>$50,000+</td></tr>
+          <tr><td>Year 1</td><td>1,000+</td><td>$40 blended</td><td class="rev-green">$40,000+</td><td>$480,000+</td><td>$200,000+</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div style="font-size:18px;font-weight:600;margin-bottom:14px">Setup checklist</div>
+  <div class="checklist-grid" style="margin-bottom:48px">
+    <div class="checklist-card">
+      <div class="cl-title">🛠 Technical setup</div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Get Anthropic API key (console.anthropic.com)</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Create Stripe account and add pricing plans</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Deploy on Vercel (vercel.com) — free</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Buy domain on Namecheap (~$10/yr)</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Set up Supabase database (supabase.com)</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Add Crisp.chat live support widget</div></div>
+    </div>
+    <div class="checklist-card">
+      <div class="cl-title">📣 Marketing setup</div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Create LinkedIn and Twitter accounts</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Record 60-second demo with Loom.com</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Join 5 relevant Facebook Groups</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Submit to Product Hunt</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Set up affiliate program (Rewardful.com)</div></div>
+      <div class="cl-item"><div class="cl-check" onclick="this.classList.toggle('checked');this.textContent=this.classList.contains('checked')?'✓':''"></div><div>Collect first 10 user testimonials</div></div>
+    </div>
+  </div>
+
+  <footer>
+    <strong>QuillAI</strong> — AI Blog Writer &nbsp;·&nbsp; Built with Claude AI &nbsp;·&nbsp; &copy; 2026
+  </footer>
+</div>
+
+<!-- ════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════ -->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+/* ── STATE ── */
+let currentUser = null;
+let selectedTone = 'professional';
+let annualBilling = false;
+let postHistory = [];
+let currentPost = '';
+let totalWords = 0;
+
+/* ── TOAST ── */
+function toast(msg, type='') {
+  const t = document.createElement('div');
+  t.className = 'toast' + (type ? ' '+type : '');
+  t.textContent = msg;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+/* ── NAVIGATION ── */
+function nav(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  const map = { landing: 0, pricing: 1, launch: 2 };
+  const links = document.querySelectorAll('.nav-link');
+  if (map[page] !== undefined) links[map[page]].classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+/* ── AUTH ── */
+function showAuth(tab) {
+  nav('auth');
+  switchAuthTab(tab);
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('auth-login-form').classList.toggle('hidden', tab !== 'login');
+  document.getElementById('auth-signup-form').classList.toggle('hidden', tab !== 'signup');
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+  document.getElementById('auth-switch-text').textContent = tab === 'login' ? "Don't have an account? " : "Already have an account? ";
+  document.getElementById('auth-switch-link').textContent = tab === 'login' ? 'Sign up free' : 'Log in';
+  document.getElementById('auth-switch-link').onclick = () => switchAuthTab(tab === 'login' ? 'signup' : 'login');
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-password').value;
+  if (!email || !pass) { toast('Please fill in all fields', 'error'); return; }
+  loginUser(email.split('@')[0] || 'User', email);
+}
+
+function doSignup() {
+  const name = document.getElementById('signup-name').value.trim();
+  const email = document.getElementById('signup-email').value.trim();
+  const pass = document.getElementById('signup-password').value;
+  if (!name || !email || !pass) { toast('Please fill in all fields', 'error'); return; }
+  if (pass.length < 6) { toast('Password must be at least 6 characters', 'error'); return; }
+  loginUser(name, email);
+  toast('Welcome to QuillAI! Your free trial has started.', 'success');
+}
+
+function doGoogleAuth() {
+  loginUser('Google User', 'user@gmail.com');
+  toast('Signed in with Google!', 'success');
+}
+
+function loginUser(name, email) {
+  currentUser = { name, email };
+  document.getElementById('nav-guest').classList.add('hidden');
+  document.getElementById('nav-user-area').classList.remove('hidden');
+  const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  document.getElementById('nav-avatar').textContent = initials;
+  document.getElementById('dash-name').textContent = name.split(' ')[0];
+  document.getElementById('acc-avatar').textContent = initials;
+  document.getElementById('acc-name').textContent = name;
+  document.getElementById('acc-name2').textContent = name;
+  document.getElementById('acc-email').textContent = email;
+  document.getElementById('acc-email2').textContent = email;
+  nav('dashboard');
+  dashPanel('overview');
+}
+
+function logout() {
+  currentUser = null;
+  document.getElementById('nav-guest').classList.remove('hidden');
+  document.getElementById('nav-user-area').classList.add('hidden');
+  nav('landing');
+  toast('Logged out successfully');
+}
+
+/* ── DASHBOARD ── */
+function dashPanel(panel) {
+  document.querySelectorAll('.dash-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+  document.getElementById('panel-' + panel).classList.add('active');
+  const idx = { overview: 0, writer: 1, history: 2 };
+  if (idx[panel] !== undefined) {
+    document.querySelectorAll('.sidebar-link')[idx[panel]].classList.add('active');
+  }
+}
+
+/* ── WRITER ── */
+function setTone(btn) {
+  document.querySelectorAll('.tone-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedTone = btn.dataset.tone;
+}
+
+async function generatePost() {
+  const topic = document.getElementById('w-topic').value.trim();
+  const keywords = document.getElementById('w-keywords').value.trim();
+  const audience = document.getElementById('w-audience').value.trim();
+  const length = document.getElementById('w-length').value;
+  const errEl = document.getElementById('w-error');
+  errEl.style.display = 'none';
+
+  if (!topic) {
+    errEl.textContent = 'Please enter a blog topic to continue.';
+    errEl.style.display = 'block';
+    return;
+  }
+
+  const btn = document.getElementById('w-gen-btn');
+  const label = document.getElementById('w-btn-label');
+  btn.disabled = true;
+  label.innerHTML = '<div class="spinner"></div> Writing your post...';
+
+  document.getElementById('w-empty').classList.add('hidden');
+  document.getElementById('w-result').classList.remove('hidden');
+  document.getElementById('w-progress').classList.remove('hidden');
+
+  // Animate progress bar
+  let prog = 0;
+  const progEl = document.getElementById('w-progress-bar');
+  const progLabel = document.getElementById('w-progress-label');
+  const stages = ['Researching topic...', 'Writing introduction...', 'Building content...', 'Adding SEO structure...', 'Polishing final draft...'];
+  let stageIdx = 0;
+  const progInterval = setInterval(() => {
+    prog = Math.min(prog + 1.5, 90);
+    progEl.style.width = prog + '%';
+    if (prog > stageIdx * 18 && stageIdx < stages.length) {
+      progLabel.textContent = stages[stageIdx++];
+    }
+  }, 80);
+
+  const prompt = `Write a complete, high-quality, SEO-optimized blog post with these details:
+
+Topic: ${topic}
+${keywords ? `Target SEO keywords (include naturally): ${keywords}` : ''}
+${audience ? `Target audience: ${audience}` : ''}
+Writing tone: ${selectedTone}
+Word count: approximately ${length} words
+
+Structure requirements:
+- Compelling H1 title (use # prefix)
+- Engaging 2-3 sentence introduction  
+- 4-6 H2 sections (use ## prefix) with 2-3 substantive paragraphs each
+- Bullet point lists where appropriate
+- A strong conclusion with a clear call-to-action
+
+Write the complete, publish-ready blog post now:`;
+
+  document.getElementById('w-content').innerHTML = '<span class="cursor-blink"></span>';
+  currentPost = '';
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 2000,
+        stream: true,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!response.ok) throw new Error('API ' + response.status);
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const lines = decoder.decode(value).split('\n');
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        const data = line.slice(6);
+        if (data === '[DONE]') continue;
+        try {
+          const json = JSON.parse(data);
+          if (json.type === 'content_block_delta' && json.delta?.text) {
+            currentPost += json.delta.text;
+            document.getElementById('w-content').innerHTML = renderPost(currentPost) + '<span class="cursor-blink"></span>';
+          }
+        } catch(e) {}
+      }
+    }
+
+    clearInterval(progInterval);
+    progEl.style.width = '100%';
+    progLabel.textContent = 'Done!';
+    setTimeout(() => document.getElementById('w-progress').classList.add('hidden'), 800);
+
+    document.getElementById('w-content').innerHTML = renderPost(currentPost);
+
+    const wc = currentPost.split(/\s+/).length;
+    totalWords += wc;
+    const rt = Math.ceil(wc / 200);
+    const seo = keywords ? 'Good' : 'Basic';
+    const seoColor = keywords ? '#2d6a4f' : '#c9a84c';
+
+    document.getElementById('w-result-title').textContent = topic.length > 40 ? topic.slice(0, 40) + '...' : topic;
+    document.getElementById('w-meta').innerHTML = `
+      <div class="meta-chip"><strong>${wc.toLocaleString()}</strong> words</div>
+      <div class="meta-chip"><strong>${rt} min</strong> read</div>
+      <div class="meta-chip">Tone: <strong>${selectedTone}</strong></div>
+      <div class="meta-chip seo-score"><div class="seo-dot" style="background:${seoColor}"></div>SEO: <strong style="color:${seoColor}">${seo}</strong></div>
+    `;
+
+    updateStats();
+
+  } catch (e) {
+    clearInterval(progInterval);
+    document.getElementById('w-progress').classList.add('hidden');
+    document.getElementById('w-content').innerHTML = '';
+    document.getElementById('w-empty').classList.remove('hidden');
+    document.getElementById('w-result').classList.add('hidden');
+    errEl.textContent = 'Could not generate post. Please check your API connection and try again.';
+    errEl.style.display = 'block';
+  }
+
+  btn.disabled = false;
+  label.innerHTML = '✦ Generate blog post';
+}
+
+function renderPost(text) {
+  return text
+    .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+    .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+    .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+    .replace(/^\* (.+)$/gm, '<li>$1</li>')
+    .replace(/^- (.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>.*<\/li>\n?)+/g, m => '<ul>' + m + '</ul>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n\n/g, '</p><p>')
+    .replace(/^([^<])/, '<p>$1')
+    + '</p>';
+}
+
+function copyPost() {
+  const text = document.getElementById('w-content').innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = '✅ Copied!';
+    btn.classList.add('copied');
+    toast('Post copied to clipboard!', 'success');
+    setTimeout(() => { btn.textContent = '📋 Copy'; btn.classList.remove('copied'); }, 2500);
+  });
+}
+
+function downloadPost() {
+  const text = document.getElementById('w-content').innerText;
+  const topic = document.getElementById('w-topic').value || 'blog-post';
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = topic.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.txt';
+  a.click();
+  toast('Post downloaded!', 'success');
+}
+
+function saveToHistory() {
+  if (!currentPost) { toast('Nothing to save yet', 'error'); return; }
+  const topic = document.getElementById('w-topic').value || 'Untitled post';
+  const wc = currentPost.split(/\s+/).length;
+  const entry = {
+    id: Date.now(),
+    title: topic,
+    excerpt: currentPost.replace(/[#*]/g, '').slice(0, 120) + '...',
+    content: currentPost,
+    tone: selectedTone,
+    words: wc,
+    date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  };
+  postHistory.unshift(entry);
+  renderHistory();
+  updateStats();
+  toast('Post saved to library!', 'success');
+}
+
+function renderHistory() {
+  const grid = document.getElementById('history-grid');
+  const empty = document.getElementById('history-empty');
+  const count = document.getElementById('history-count');
+  count.textContent = postHistory.length;
+  if (postHistory.length === 0) { empty.style.display = 'block'; grid.innerHTML = ''; return; }
+  empty.style.display = 'none';
+  grid.innerHTML = postHistory.map(p => `
+    <div class="history-card" onclick="viewHistoryPost(${p.id})">
+      <div class="hc-title">${p.title}</div>
+      <div class="hc-excerpt">${p.excerpt}</div>
+      <div class="hc-meta">
+        <span class="hc-tag">${p.tone}</span>
+        <span class="hc-tag">${p.words} words</span>
+        <span class="hc-date">${p.date}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewHistoryPost(id) {
+  const p = postHistory.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById('w-topic').value = p.title;
+  currentPost = p.content;
+  document.getElementById('w-empty').classList.add('hidden');
+  document.getElementById('w-result').classList.remove('hidden');
+  document.getElementById('w-content').innerHTML = renderPost(p.content);
+  document.getElementById('w-result-title').textContent = p.title;
+  document.getElementById('w-meta').innerHTML = `<div class="meta-chip"><strong>${p.words}</strong> words</div><div class="meta-chip">Tone: <strong>${p.tone}</strong></div><div class="meta-chip">${p.date}</div>`;
+  dashPanel('writer');
+  toast('Post loaded for editing');
+}
+
+function updateStats() {
+  const posts = postHistory.length;
+  const words = postHistory.reduce((a, p) => a + p.words, 0);
+  const hours = (posts * 5);
+  document.getElementById('stat-posts').textContent = posts;
+  document.getElementById('stat-words').textContent = words > 999 ? (words/1000).toFixed(1) + 'K' : words;
+  document.getElementById('stat-time').textContent = hours + 'h';
+  document.getElementById('acc-words').textContent = words.toLocaleString();
+  document.getElementById('acc-hours').textContent = hours + 'h';
+  const usagePct = Math.min((posts / 10) * 100, 100);
+  document.getElementById('usage-fill').style.width = usagePct + '%';
+  document.getElementById('usage-text').textContent = posts + ' / 10';
+  renderRecentPosts();
+}
+
+function renderRecentPosts() {
+  const tbody = document.getElementById('recent-posts-body');
+  if (postHistory.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px;font-size:14px">No posts yet — <span style="color:var(--gold);cursor:pointer;font-weight:500" onclick="dashPanel('writer')">write your first post</span></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = postHistory.slice(0, 5).map(p => `
+    <tr>
+      <td class="post-title-cell">${p.title.length > 45 ? p.title.slice(0,45)+'...' : p.title}<p>${p.words} words · ${p.date}</p></td>
+      <td><span style="text-transform:capitalize">${p.tone}</span></td>
+      <td>${p.words}</td>
+      <td><span class="status-pill pill-done">Saved</span></td>
+      <td><button class="tbl-action" onclick="viewHistoryPost(${p.id})">View</button></td>
+    </tr>
+  `).join('');
+}
+
+function clearHistory() {
+  if (postHistory.length === 0) { toast('No posts to delete', 'error'); return; }
+  if (confirm('Delete all saved posts? This cannot be undone.')) {
+    postHistory = [];
+    renderHistory();
+    updateStats();
+    toast('All posts deleted');
+  }
+}
+
+/* ── PRICING ── */
+function toggleBilling() {
+  annualBilling = !annualBilling;
+  document.getElementById('billing-toggle').classList.toggle('on', annualBilling);
+  const prices = annualBilling
+    ? { starter: '$7', pro: '$24', agency: '$66', pp_starter: 'Billed annually ($84/yr)', pp_pro: 'Billed annually ($288/yr) · 7-day trial', pp_agency: 'Billed annually ($792/yr)' }
+    : { starter: '$9', pro: '$29', agency: '$79', pp_starter: 'Billed monthly', pp_pro: 'Billed monthly · 7-day free trial', pp_agency: 'Billed monthly' };
+  document.getElementById('p-starter').textContent = prices.starter;
+  document.getElementById('p-pro').textContent = prices.pro;
+  document.getElementById('p-agency').textContent = prices.agency;
+  document.getElementById('pp-starter').textContent = prices.pp_starter;
+  document.getElementById('pp-pro').textContent = prices.pp_pro;
+  document.getElementById('pp-agency').textContent = prices.pp_agency;
+}
+
+function selectPlan(plan) {
+  if (!currentUser) { showAuth('signup');s
